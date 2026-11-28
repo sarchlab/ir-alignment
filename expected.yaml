@@ -9,7 +9,9 @@
 #     vectorcgra: fail
 #     reason: why, with the upstream component responsible
 #
-# Diagnosed on neura 21f0fa1, zeonica 27f8bff, VectorCGRA 8060b2b.
+# Diagnosed on neura 21f0fa1, zeonica 27f8bff, VectorCGRA 8060b2b; zeonica
+# results re-checked against neura ee81319. Root-cause write-up:
+# https://github.com/sarchlab/ir-alignment/issues/3
 
 gemv:
   zeonica: fail
@@ -36,17 +38,23 @@ jacobi2d:
   vectorcgra: fail
   reason: >-
     neura: same GEP element-type bug (`getelementptr i8, ptr %A, ±32` and `±4`
-    byte offsets for the neighbour rows/columns). VectorCGRA additionally never
-    reaches RETURN (stalls).
+    byte offsets for the neighbour rows/columns). In addition, FoldConstantPass
+    stores a folded constant GEP index as `operand_N_value`, which
+    GenerateCodePass never emits, so those constant offsets are silently
+    dropped from the program YAML. VectorCGRA additionally never reaches RETURN
+    (stalls), even on a program that passes on Zeonica.
 
 gemm:
   zeonica: fail
   vectorcgra: fail
   reason: >-
     neura: 2-D `getelementptr [N x i32], ptr %A, i, k` loses the row stride
-    (same root cause: the GEP source element type is dropped). zeonica panics
-    "Phi operation: both sources have the same predicate"; VectorCGRA never
-    reaches RETURN (stalls).
+    (same root cause: the GEP source element type is dropped). The zeonica
+    panic "Phi operation: both sources have the same predicate" is a separate
+    neura bug: loop-header phis whose init is not a grant_once stayed plain
+    PHI instead of PHI_START (fixed upstream in coredac/neura#361; with that
+    fix the panic is gone and gemm fails with 24 wrong words from the GEP bug
+    alone). VectorCGRA never reaches RETURN (stalls).
 
 bicg:
   zeonica: fail
@@ -54,8 +62,12 @@ bicg:
   reason: >-
     neura emits MEMSET (clang turns the `s[j] = 0` loop into llvm.memset),
     which neither simulator implements (zeonica: unknown instruction;
-    VectorCGRA: no mapping in validation/script_generator.py). The kernel
-    also hits the GEP element-type bug (`getelementptr i8, ptr %A, i << 5`).
+    VectorCGRA: no mapping in validation/script_generator.py). MEMSET is only
+    the first blocker: compiled with -fno-builtin (no MEMSET), bicg still gets
+    16 wrong words on Zeonica, because the kernel also hits the GEP
+    element-type bug (`getelementptr i8, ptr %A, i << 5`), and neura has no
+    load/store memory dependencies, so the `s`/`q` zero-init stores can be
+    scheduled after the loads that accumulate into them.
 
 fft:
   zeonica: fail
@@ -70,6 +82,11 @@ spmv:
   vectorcgra: fail
   reason: >-
     The 4x unrolled loop (`#pragma clang loop unroll_count(4)`) produces
-    ICMP_ULT, which VectorCGRA's script_generator.py cannot map; zeonica
-    reaches RETURN after 14 cycles without executing any store
-    (output keeps its initial values).
+    ICMP_ULT, which VectorCGRA's script_generator.py cannot map. On zeonica
+    the program deadlocks: the trace shows no STORE and no RETURN executed
+    before the simulation goes idle after 14 cycles (the reported return value
+    is just the register default). The cause is a loop-header phi left as a
+    plain PHI (fixed upstream in coredac/neura#361). With that fix spmv runs
+    to completion but still gets 7 wrong words: neura has no load/store memory
+    dependencies, and with `row = i / 3` consecutive unrolled iterations
+    read-modify-write the same output word out of order.
