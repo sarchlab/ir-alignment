@@ -57,7 +57,7 @@ def check(nbits, n, verilator):
     dut.dividend @= 1234
     dut.divisor @= 0
     dut.sim_eval_combinational()
-    if int(dut.quotient) != (1 << nbits) - 1 or int(dut.remainder) != 1234:
+    if int(dut.quotient) != 0 or int(dut.remainder) != 0:
       bad += 1
       print("MISMATCH divide-by-zero convention")
   finally:

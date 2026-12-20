@@ -1,14 +1,12 @@
 """
 UDivComb: combinational unsigned divider that pymtl3 can translate to Verilog.
 
-VectorCGRA's DivRTL computes `a // b` with Python's floor-division operator,
-which pymtl3's RTLIR translator rejects, so a CgraRTL containing DivRTL can
-only run on the (very slow) pure-Python simulator. This component computes
-the same unsigned quotient/remainder with a restoring-division array built
-from add/compare/shift only, which translates and Verilates.
+Computes the unsigned quotient and remainder that VectorCGRA's DivRTL
+produces, with a restoring-division array built from add/compare/shift only,
+which translates and Verilates.
 
-Division by zero yields quotient = all ones and remainder = dividend (the
-usual hardware convention); DivRTL would raise ZeroDivisionError in Python.
+Division by zero yields quotient = 0 and remainder = 0, the result DivRTL
+defines for a zero divisor.
 """
 
 from pymtl3 import *
@@ -42,5 +40,11 @@ class UDivComb(Component):
           s.rem[i + 1] @= s.shifted[i]
           s.quo[i + 1] @= s.quo[i] << 1
 
-    s.quotient //= s.quo[nbits]
-    s.remainder //= s.rem[nbits][0:nbits]
+    @update
+    def select_result():
+      if s.divisor == 0:
+        s.quotient @= 0
+        s.remainder @= 0
+      else:
+        s.quotient @= s.quo[nbits]
+        s.remainder @= s.rem[nbits][0:nbits]
