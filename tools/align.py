@@ -5,7 +5,7 @@ For every kernel in kernels/<name>/kernel.yaml:
 
   compile     Neura compiles the C/C++ kernel to mapped CGRA instructions
               (tmp-generated-instructions.yaml).
-  prepare     Bind Neura's symbolic argN operands to a concrete memory layout,
+  prepare     Bind Neura's symbolic ptrN / valN operands to a concrete memory layout,
               build the initial memory image, and compute the golden result
               by running the kernel source natively on that same image.
   zeonica     Execute the program on Zeonica (tools/zeonica-runner).
