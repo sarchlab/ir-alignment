@@ -8,7 +8,7 @@ End-to-end alignment tests for the CGRA toolchain:
                  ▼
   neura (mlir-neura-opt) ── mapped dataflow IR ──► tmp-generated-instructions.yaml
                  │
-                 │  argN → concrete addresses/values, one shared memory image
+                 │  ptrN / valN → concrete addresses/values, one shared memory image
                  ▼
         ┌────────┴─────────┐
         ▼                  ▼
@@ -61,7 +61,7 @@ with *each other*, which separates simulator mismatches from IR bugs.
 | stage | tool | notes |
 |---|---|---|
 | compile | `tools/ir_align/neura.py` | the same pass pipeline as `neura/test/e2e`, using neura's own `test/arch_spec/architecture.yaml` |
-| prepare | `tools/ir_align/program.py`, `golden.py` | lays the arrays out in one word-addressed memory, rewrites `argN` operands to `#base`/`#value`, compiles the kernel source into a native harness (`#include`d, `-fwrapv`) to get the golden image |
+| prepare | `tools/ir_align/program.py`, `golden.py` | lays the arrays out in one word-addressed memory, rewrites `ptrN` / `valN` operands to `#base`/`#value`, compiles the kernel source into a native harness (`#include`d, `-fwrapv`) to get the golden image |
 | zeonica | `tools/zeonica-runner` (Go) | `arch/zeonica.yaml`: 4×4 mesh, banked shared SRAM with 1-cycle latency (what Neura's schedule assumes) |
 | vectorcgra | `tools/vectorcgra_runner.py` | VectorCGRA's own `validation/script_generator.py` turns the YAML into config packets; memory is preloaded/read back over the CPU port; runs until the kernel's `RETURN` (no control-step limit) |
 | check | `tools/ir_align/compare.py` | per-array mismatches, stray writes, return value, cross-simulator agreement |

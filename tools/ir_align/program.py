@@ -1,6 +1,6 @@
 """Turns Neura's generated YAML into a concrete, simulator-ready program.
 
-Neura leaves function arguments symbolic (``arg0``, ``arg1``, ...). Both
+Neura leaves function arguments symbolic (``ptr0``, ``val1``, ...). Both
 simulators need concrete values, so pointer arguments are replaced with the
 array base address from the shared memory layout and scalar arguments with
 their value. The result is written once and consumed by *both* simulators.
@@ -14,7 +14,7 @@ import yaml
 
 from .spec import KernelSpec
 
-_ARG_RE = re.compile(r"^%?(arg\d+)$")
+_ARG_RE = re.compile(r"^%?((?:ptr|val|arg)\d+)$")
 _BAD_OPERANDS = ("UNRESOLVED", "UNSUPPORTED_CONSTANT")
 
 

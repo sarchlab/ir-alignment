@@ -8,7 +8,7 @@ alignment case:
 * the initial contents of every array argument.
 
 All array arguments are placed in one flat, word-addressed (32-bit) memory
-image. Neura emits pointer arguments as symbolic ``argN`` operands; the
+image. Neura emits pointer arguments as symbolic ``ptrN`` operands; the
 pipeline rewrites them to the base address chosen here, and scalar arguments
 to their concrete values, so that Zeonica and VectorCGRA consume exactly the
 same program and the same memory image.
@@ -83,10 +83,16 @@ class KernelSpec:
     return [a for a in self.args if a.kind == "array"]
 
   def arg_operand_values(self) -> Dict[str, int]:
-    """Maps Neura's symbolic ``argN`` operand names to concrete values."""
+    """Maps Neura's symbolic operand names to concrete values.
+
+    ``ptrN`` is the base address of an array and ``valN`` is a scalar. Before
+    coredac/neura#394, Neura wrote both as ``argN``.
+    """
     mapping = {}
     for arg in self.args:
-      mapping[f"arg{arg.index}"] = arg.base if arg.kind == "array" else arg.value
+      name, value = ("ptr", arg.base) if arg.kind == "array" else ("val", arg.value)
+      mapping[f"{name}{arg.index}"] = value
+      mapping[f"arg{arg.index}"] = value
     return mapping
 
   def initial_memory(self) -> List[int]:
