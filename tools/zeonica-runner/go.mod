@@ -1,6 +1,6 @@
 module github.com/sarchlab/ir-alignment/tools/zeonica-runner
 
-go 1.24
+go 1.25.0
 
 require (
 	github.com/sarchlab/akita/v4 v4.0.0
@@ -25,7 +25,7 @@ require (
 	github.com/tklauser/numcpus v0.8.0 // indirect
 	github.com/yusufpapurcu/wmi v1.2.4 // indirect
 	golang.org/x/sys v0.31.0 // indirect
-	golang.org/x/text v0.23.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
